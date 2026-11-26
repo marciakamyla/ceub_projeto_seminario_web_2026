@@ -5,11 +5,15 @@ export type ActiveModule = 'usuarios' | 'perfis' | 'funcionalidades';
 interface NavbarProps {
   activeModule?: ActiveModule;
   onSelectModule?: (module: ActiveModule) => void;
+  userEmail?: string;
+  onLogout?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeModule = 'usuarios',
   onSelectModule,
+  userEmail,
+  onLogout,
 }) => {
   return (
     <nav role="navigation" aria-label="Navegação Principal">
@@ -108,6 +112,46 @@ export const Navbar: React.FC<NavbarProps> = ({
                 Funcionalidades
               </button>
             </li>
+            {onLogout && (
+              <li style={{ marginLeft: '0.5rem', borderLeft: '1px solid rgba(255,255,255,0.3)', paddingLeft: '0.5rem' }}>
+                {userEmail && (
+                  <span
+                    style={{
+                      color: 'rgba(255,255,255,0.75)',
+                      fontSize: '0.78rem',
+                      marginRight: '0.4rem',
+                      display: 'none',
+                    }}
+                    className="hide-on-small-only"
+                  >
+                    {userEmail}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  data-testid="btn-logout"
+                  style={{
+                    background: 'rgba(255,255,255,0.15)',
+                    border: '1px solid rgba(255,255,255,0.4)',
+                    color: '#ffffff',
+                    fontWeight: 600,
+                    fontSize: '0.82rem',
+                    padding: '0.3rem 0.7rem',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    transition: 'background-color 0.15s ease',
+                  }}
+                  aria-label="Sair da conta"
+                >
+                  <i className="material-icons" style={{ fontSize: '16px' }}>logout</i>
+                  Sair
+                </button>
+              </li>
+            )}
           </ul>
         )}
       </div>
