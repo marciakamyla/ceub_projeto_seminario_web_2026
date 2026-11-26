@@ -1,0 +1,676 @@
+openapi: 3.0.0
+paths:
+  /api/auth/login:
+    post:
+      operationId: AuthController_login
+      summary: Realizar login e obter token JWT
+      description: Valida credenciais (e-mail e senha) e retorna o token Bearer JWT
+        assinado.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginDto"
+      responses:
+        "200":
+          description: Login efetuado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponseDto"
+        "401":
+          description: Credenciais inválidas ou usuário inativo.
+      tags: &a1
+        - Autenticação
+  /api/auth/me:
+    get:
+      operationId: AuthController_getMe
+      summary: Consultar perfil do usuário autenticado
+      description: Retorna os dados do usuário autenticado a partir do token JWT no
+        header Authorization.
+      parameters: []
+      responses:
+        "200":
+          description: Dados do perfil autenticado.
+        "401":
+          description: Não autorizado.
+      tags: *a1
+      security:
+        - JWT-auth: []
+  /api/users:
+    post:
+      operationId: UsersController_create
+      summary: Cadastrar novo usuário
+      description: Cria um usuário no sistema com perfil associado e senha
+        criptografada em hash bcrypt.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserDto"
+      responses:
+        "201":
+          description: Usuário cadastrado com sucesso.
+        "400":
+          description: Dados de validação incorretos ou perfil inexistente.
+        "409":
+          description: E-mail já cadastrado no sistema.
+      tags: &a2
+        - Usuários
+      security:
+        - JWT-auth: []
+    get:
+      operationId: UsersController_findAll
+      summary: Listar usuários com paginação e filtros
+      description: Retorna a lista paginada de usuários com busca e filtros por status
+        e perfil.
+      parameters:
+        - name: page
+          required: false
+          in: query
+          description: Número da página (iniciando em 1)
+          schema:
+            minimum: 1
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Quantidade de registros por página (máximo 50)
+          schema:
+            minimum: 1
+            maximum: 50
+            default: 10
+            type: number
+        - name: search
+          required: false
+          in: query
+          description: Busca por nome, e-mail ou telefone
+          schema:
+            type: string
+        - name: status
+          required: false
+          in: query
+          description: Filtro por status (ativo ou inativo)
+          schema:
+            type: string
+        - name: perfilId
+          required: false
+          in: query
+          description: Filtro por identificador de perfil
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lista paginada de usuários.
+      tags: *a2
+  /api/users/{id}:
+    get:
+      operationId: UsersController_findOne
+      summary: Consultar usuário por ID
+      description: Retorna os detalhes de um usuário específico e seu perfil associado.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dados do usuário.
+        "404":
+          description: Usuário não encontrado.
+      tags: *a2
+    patch:
+      operationId: UsersController_update
+      summary: Atualizar usuário existente
+      description: Atualiza dados de cadastro, perfil ou senha de um usuário existente.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserDto"
+      responses:
+        "200":
+          description: Usuário atualizado com sucesso.
+        "400":
+          description: Erro de validação ou perfil inválido.
+        "404":
+          description: Usuário não encontrado.
+        "409":
+          description: E-mail já em uso por outro usuário.
+      tags: *a2
+      security:
+        - JWT-auth: []
+    delete:
+      operationId: UsersController_remove
+      summary: Excluir usuário
+      description: Remove o registro de um usuário do sistema.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Usuário excluído com sucesso.
+        "404":
+          description: Usuário não encontrado.
+      tags: *a2
+      security:
+        - JWT-auth: []
+  /api/profiles:
+    post:
+      operationId: ProfilesController_create
+      summary: Cadastrar novo perfil de acesso
+      description: Cria um novo perfil e vincula a lista de funcionalidades selecionadas.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProfileDto"
+      responses:
+        "201":
+          description: Perfil cadastrado com sucesso.
+        "400":
+          description: Dados de validação incorretos.
+        "409":
+          description: "Conflito: nome de perfil já cadastrado."
+      tags: &a3
+        - Perfis de Acesso
+      security:
+        - JWT-auth: []
+    get:
+      operationId: ProfilesController_findAll
+      summary: Listar perfis com paginação e filtros
+      description: Retorna perfis com parâmetros page, limit, search e status,
+        incluindo contagem de usuários.
+      parameters:
+        - name: page
+          required: false
+          in: query
+          description: Número da página (iniciando em 1)
+          schema:
+            minimum: 1
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Quantidade de registros por página (máximo 50)
+          schema:
+            minimum: 1
+            maximum: 50
+            default: 10
+            type: number
+        - name: search
+          required: false
+          in: query
+          description: Busca por nome ou descrição do perfil
+          schema:
+            type: string
+        - name: status
+          required: false
+          in: query
+          description: Filtro por status (ativo ou inativo)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lista paginada de perfis.
+      tags: *a3
+  /api/profiles/{id}:
+    get:
+      operationId: ProfilesController_findOne
+      summary: Consultar perfil por ID
+      description: Retorna os detalhes do perfil, incluindo permissões vinculadas e
+        contagem de usuários.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dados do perfil.
+        "404":
+          description: Perfil não encontrado.
+      tags: *a3
+    patch:
+      operationId: ProfilesController_update
+      summary: Atualizar perfil de acesso
+      description: Atualiza dados do perfil e suas funcionalidades associadas.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileDto"
+      responses:
+        "200":
+          description: Perfil atualizado com sucesso.
+        "404":
+          description: Perfil não encontrado.
+        "409":
+          description: Nome de perfil já existente.
+      tags: *a3
+      security:
+        - JWT-auth: []
+    delete:
+      operationId: ProfilesController_remove
+      summary: Excluir perfil de acesso
+      description: Exclui o perfil caso não possua usuários vinculados a ele.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Perfil excluído com sucesso.
+        "404":
+          description: Perfil não encontrado.
+        "409":
+          description: "Bloqueado: existem usuários vinculados ao perfil."
+      tags: *a3
+      security:
+        - JWT-auth: []
+  /api/functionalities:
+    post:
+      operationId: FunctionalitiesController_create
+      summary: Cadastrar nova funcionalidade
+      description: Cria um novo registro de funcionalidade com módulo e status.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFunctionalityDto"
+      responses:
+        "201":
+          description: Funcionalidade cadastrada com sucesso.
+        "400":
+          description: Dados de validação inválidos.
+        "409":
+          description: Nome de funcionalidade já existente.
+      tags: &a4
+        - Funcionalidades
+      security:
+        - JWT-auth: []
+    get:
+      operationId: FunctionalitiesController_findAll
+      summary: Listar funcionalidades com paginação e filtros
+      description: Retorna a listagem paginada com parâmetros page, limit, search,
+        status e modulo.
+      parameters:
+        - name: page
+          required: false
+          in: query
+          description: Número da página (iniciando em 1)
+          schema:
+            minimum: 1
+            default: 1
+            type: number
+        - name: limit
+          required: false
+          in: query
+          description: Quantidade de registros por página (máximo 50)
+          schema:
+            minimum: 1
+            maximum: 50
+            default: 10
+            type: number
+        - name: search
+          required: false
+          in: query
+          description: Filtro por termo de busca (nome ou descrição)
+          schema:
+            type: string
+        - name: status
+          required: false
+          in: query
+          description: Filtro por status (ativo ou inativo)
+          schema:
+            type: string
+        - name: modulo
+          required: false
+          in: query
+          description: Filtro por módulo do sistema
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lista paginada de funcionalidades.
+      tags: *a4
+  /api/functionalities/{id}:
+    get:
+      operationId: FunctionalitiesController_findOne
+      summary: Consultar funcionalidade por ID
+      description: Retorna os detalhes de uma funcionalidade específica.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dados da funcionalidade.
+        "404":
+          description: Funcionalidade não encontrada.
+      tags: *a4
+    patch:
+      operationId: FunctionalitiesController_update
+      summary: Atualizar funcionalidade existente
+      description: Atualiza parcialmente os campos de uma funcionalidade.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFunctionalityDto"
+      responses:
+        "200":
+          description: Funcionalidade atualizada com sucesso.
+        "404":
+          description: Funcionalidade não encontrada.
+        "409":
+          description: Conflito de nome duplicado.
+      tags: *a4
+      security:
+        - JWT-auth: []
+    delete:
+      operationId: FunctionalitiesController_remove
+      summary: Excluir funcionalidade
+      description: Remove uma funcionalidade e desvincula de quaisquer perfis associados.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Funcionalidade excluída com sucesso.
+        "404":
+          description: Funcionalidade não encontrada.
+      tags: *a4
+      security:
+        - JWT-auth: []
+info:
+  title: Seminário Web 2026 - API Back-End
+  description: Documentação técnica dos endpoints RESTful do sistema (Usuários,
+    Perfis, Funcionalidades e Autenticação JWT). Inclui paginação de resultados,
+    filtros, convenção de banco de dados tbl_XXX_nome e segurança.
+  version: 1.0.0
+  contact: {}
+tags: []
+servers: []
+components:
+  securitySchemes:
+    JWT-auth:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+      name: Authorization
+      description: Insira o token JWT gerado pelo endpoint /api/auth/login
+      in: header
+  schemas:
+    LoginDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: E-mail cadastrado do usuário
+          example: admin@ceub.edu.br
+        senha:
+          type: string
+          description: Senha de acesso
+          example: admin123
+          minLength: 6
+      required:
+        - email
+        - senha
+    UserPayloadDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: user-admin
+        nome:
+          type: string
+          example: Administrador do Sistema
+        email:
+          type: string
+          example: admin@ceub.edu.br
+        perfilNome:
+          type: string
+          example: Administrador
+        permissoes:
+          example:
+            - func-users-read
+            - func-users-manage
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - nome
+        - email
+        - perfilNome
+        - permissoes
+    LoginResponseDto:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Token de autenticação JWT assinado
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        user:
+          description: Dados resumidos do usuário autenticado
+          allOf:
+            - $ref: "#/components/schemas/UserPayloadDto"
+      required:
+        - accessToken
+        - user
+    CreateUserDto:
+      type: object
+      properties:
+        nome:
+          type: string
+          description: Nome completo do usuário
+          example: Ana Beatriz Souza
+          minLength: 3
+        email:
+          type: string
+          description: E-mail corporativo único no sistema
+          example: ana.souza@ceub.edu.br
+        telefone:
+          type: string
+          description: Telefone de contato com DDD
+          example: (61) 98765-4321
+        perfilId:
+          type: string
+          description: Identificador do perfil associado
+          example: prof-operador
+        status:
+          type: string
+          description: Status do usuário no sistema
+          enum: &a5
+            - ativo
+            - inativo
+          default: ativo
+        senha:
+          type: string
+          description: Senha inicial de acesso (se omitida, será 123456)
+          example: senhaForte@123
+          minLength: 6
+      required:
+        - nome
+        - email
+        - telefone
+        - perfilId
+    UpdateUserDto:
+      type: object
+      properties:
+        nome:
+          type: string
+          description: Nome completo do usuário
+          example: Ana Beatriz Souza
+          minLength: 3
+        email:
+          type: string
+          description: E-mail corporativo único no sistema
+          example: ana.souza@ceub.edu.br
+        telefone:
+          type: string
+          description: Telefone de contato com DDD
+          example: (61) 98765-4321
+        perfilId:
+          type: string
+          description: Identificador do perfil associado
+          example: prof-operador
+        status:
+          type: string
+          description: Status do usuário no sistema
+          enum: *a5
+          default: ativo
+        senha:
+          type: string
+          description: Senha inicial de acesso (se omitida, será 123456)
+          example: senhaForte@123
+          minLength: 6
+    CreateProfileDto:
+      type: object
+      properties:
+        nome:
+          type: string
+          description: Nome do perfil de acesso
+          example: Gerente Financeiro
+          minLength: 3
+        descricao:
+          type: string
+          description: Descrição do escopo do perfil
+          example: Acesso a relatórios e aprovação de pagamentos
+          minLength: 5
+        status:
+          type: string
+          description: Status do perfil (ativo ou inativo)
+          enum: &a6
+            - ativo
+            - inativo
+          default: ativo
+        funcionalidadesIds:
+          description: Lista de IDs de funcionalidades associadas ao perfil
+          example: &a7
+            - func-users-read
+            - func-reports-read
+          type: array
+          items:
+            type: string
+      required:
+        - nome
+        - descricao
+    UpdateProfileDto:
+      type: object
+      properties:
+        nome:
+          type: string
+          description: Nome do perfil de acesso
+          example: Gerente Financeiro
+          minLength: 3
+        descricao:
+          type: string
+          description: Descrição do escopo do perfil
+          example: Acesso a relatórios e aprovação de pagamentos
+          minLength: 5
+        status:
+          type: string
+          description: Status do perfil (ativo ou inativo)
+          enum: *a6
+          default: ativo
+        funcionalidadesIds:
+          description: Lista de IDs de funcionalidades associadas ao perfil
+          example: *a7
+          type: array
+          items:
+            type: string
+    CreateFunctionalityDto:
+      type: object
+      properties:
+        nome:
+          type: string
+          description: Nome da funcionalidade / permissão
+          example: Aprovar Pedidos
+          minLength: 3
+        descricao:
+          type: string
+          description: Descrição detalhada da funcionalidade
+          example: Permite autorizar pedidos de compra com alçada especial
+          minLength: 5
+        modulo:
+          type: string
+          description: Módulo do sistema ao qual pertence
+          example: Financeiro
+        status:
+          type: string
+          description: Status da funcionalidade (ativo ou inativo)
+          enum: &a8
+            - ativo
+            - inativo
+          default: ativo
+      required:
+        - nome
+        - descricao
+        - modulo
+    UpdateFunctionalityDto:
+      type: object
+      properties:
+        nome:
+          type: string
+          description: Nome da funcionalidade / permissão
+          example: Aprovar Pedidos
+          minLength: 3
+        descricao:
+          type: string
+          description: Descrição detalhada da funcionalidade
+          example: Permite autorizar pedidos de compra com alçada especial
+          minLength: 5
+        modulo:
+          type: string
+          description: Módulo do sistema ao qual pertence
+          example: Financeiro
+        status:
+          type: string
+          description: Status da funcionalidade (ativo ou inativo)
+          enum: *a8
+          default: ativo
